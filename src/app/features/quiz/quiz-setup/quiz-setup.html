@@ -1,0 +1,69 @@
+<h1>Nowa sesja</h1>
+<form [formGroup]="form" (ngSubmit)="start()">
+  <div class="field">
+    <span id="types-label">Typy ćwiczeń</span>
+    <mat-button-toggle-group formControlName="exerciseTypes" multiple aria-labelledby="types-label">
+      @for (type of exerciseTypes; track type) {
+        <mat-button-toggle [value]="type">{{ exerciseLabels[type] }}</mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+    @if (form.controls.exerciseTypes.invalid) {
+      <span class="muted">Wybierz co najmniej jeden typ.</span>
+    }
+  </div>
+
+  <mat-form-field>
+    <mat-label>Liczba pytań</mat-label>
+    <input matInput type="number" min="5" max="100" formControlName="questionCount" />
+    <mat-error>Podaj liczbę całkowitą od 5 do 100.</mat-error>
+  </mat-form-field>
+
+  @if (withKana()) {
+    <div class="field">
+      <span id="kana-options-label">Liczba opcji (znaki)</span>
+      <mat-button-toggle-group
+        formControlName="kanaOptionCount"
+        aria-labelledby="kana-options-label"
+      >
+        <mat-button-toggle [value]="3">3</mat-button-toggle>
+        <mat-button-toggle [value]="4">4</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+    <mat-form-field>
+      <mat-label>Zakres znaków</mat-label>
+      <mat-select formControlName="kanaCategories" multiple>
+        @for (category of categories; track category) {
+          <mat-option [value]="category">{{ categoryLabels[category] }}</mat-option>
+        }
+      </mat-select>
+      <mat-hint>Bez wyboru: wszystkie znaki</mat-hint>
+    </mat-form-field>
+  }
+
+  @if (withWords()) {
+    <div class="field">
+      <span id="word-options-label">Liczba opcji (słówka)</span>
+      <mat-button-toggle-group
+        formControlName="wordOptionCount"
+        aria-labelledby="word-options-label"
+      >
+        <mat-button-toggle [value]="2">2</mat-button-toggle>
+        <mat-button-toggle [value]="3">3</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+    <mat-form-field>
+      <mat-label>Tematy słówek</mat-label>
+      <mat-select formControlName="topicIds" multiple>
+        @for (topic of topics.hasValue() ? topics.value() : []; track topic.id) {
+          <mat-option [value]="topic.id">{{ topic.name }} ({{ topic.wordCount }})</mat-option>
+        }
+      </mat-select>
+      <mat-hint>Bez wyboru: wszystkie tematy</mat-hint>
+    </mat-form-field>
+    <mat-slide-toggle formControlName="includeLockedWords">
+      Także słowa ze znakami, których jeszcze nie opanowałem
+    </mat-slide-toggle>
+  }
+
+  <button matButton="filled" type="submit" [disabled]="form.invalid || starting()">Start</button>
+</form>

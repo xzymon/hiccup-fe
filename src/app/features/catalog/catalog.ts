@@ -1,0 +1,85 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
+import { MatTabsModule } from '@angular/material/tabs';
+import { CatalogService } from '../../api';
+import { KanaGrid } from '../../shared/kana-grid/kana-grid';
+import { ResourceStatus } from '../../shared/resource-status/resource-status';
+
+@Component({
+  selector: 'app-catalog',
+  imports: [
+    KanaGrid,
+    MatFormFieldModule,
+    MatSelectModule,
+    MatTableModule,
+    MatTabsModule,
+    ResourceStatus,
+  ],
+  template: `
+    <h1>Katalog</h1>
+    <mat-tab-group>
+      <mat-tab label="Znaki">
+        <app-resource-status [resource]="kana" />
+        <app-kana-grid [items]="kanaItems()" />
+      </mat-tab>
+      <mat-tab label="Słówka">
+        <ng-template matTabContent>
+          <mat-form-field>
+            <mat-label>Temat</mat-label>
+            <mat-select [value]="topicId()" (valueChange)="topicId.set($event)">
+              <mat-option [value]="undefined">wszystkie</mat-option>
+              @for (topic of topics.hasValue() ? topics.value() : []; track topic.id) {
+                <mat-option [value]="topic.id">{{ topic.name }} ({{ topic.wordCount }})</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <app-resource-status [resource]="words" />
+          <div class="table-scroll">
+            <table mat-table [dataSource]="words.hasValue() ? words.value() : []">
+              <ng-container matColumnDef="kana">
+                <th mat-header-cell *matHeaderCellDef>Słowo</th>
+                <td mat-cell *matCellDef="let w" class="kana" lang="ja">{{ w.kana }}</td>
+              </ng-container>
+              <ng-container matColumnDef="romaji">
+                <th mat-header-cell *matHeaderCellDef>Romaji</th>
+                <td mat-cell *matCellDef="let w">{{ w.romaji }}</td>
+              </ng-container>
+              <ng-container matColumnDef="translations">
+                <th mat-header-cell *matHeaderCellDef>Znaczenie</th>
+                <td mat-cell *matCellDef="let w">{{ w.translations.join(', ') }}</td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="columns"></tr>
+              <tr mat-row *matRowDef="let row; columns: columns"></tr>
+            </table>
+          </div>
+        </ng-template>
+      </mat-tab>
+    </mat-tab-group>
+  `,
+  styles: `
+    mat-form-field {
+      margin-top: 1rem;
+    }
+    td.kana {
+      font-size: 1.35rem;
+    }
+  `,
+})
+export class Catalog {
+  private readonly catalog = inject(CatalogService);
+
+  protected readonly columns = ['kana', 'romaji', 'translations'];
+  protected readonly topicId = signal<number | undefined>(undefined);
+  protected readonly kana = rxResource({ stream: () => this.catalog.listKana() });
+  protected readonly kanaItems = computed(() =>
+    this.kana.hasValue() ? this.kana.value().map((kana) => ({ kana })) : [],
+  );
+  protected readonly topics = rxResource({ stream: () => this.catalog.listTopics() });
+  protected readonly words = rxResource({
+    params: () => ({ topicId: this.topicId() }),
+    stream: ({ params }) => this.catalog.listWords(params.topicId),
+  });
+}

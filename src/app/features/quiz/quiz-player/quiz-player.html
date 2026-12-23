@@ -1,0 +1,69 @@
+@if (store.question(); as question) {
+  <div class="top">
+    <span>Pytanie {{ question.ordinal }} / {{ store.total() }}</span>
+    <mat-progress-bar [value]="progress()" aria-label="Postęp sesji" />
+    <button matButton type="button" [disabled]="store.busy()" (click)="finish()">Zakończ</button>
+  </div>
+
+  <mat-card class="question" appearance="outlined">
+    <p
+      class="prompt"
+      [class.kana]="question.promptKind === 'KANA'"
+      [attr.lang]="question.promptKind === 'KANA' ? 'ja' : null"
+    >
+      {{ question.prompt }}
+    </p>
+
+    <div class="options">
+      @for (option of question.options; track option.id) {
+        <app-option-button
+          [label]="option.label"
+          [kind]="question.optionKind"
+          [shortcut]="$index + 1"
+          [state]="optionState(option.id)"
+          [locked]="!!store.result() || store.busy()"
+          (chosen)="answer(option.id)"
+        />
+      }
+    </div>
+
+    <div class="bottom">
+      <div class="feedback" aria-live="polite">
+        @if (store.result(); as result) {
+          <strong [class]="result.correct ? 'correct' : 'wrong'">
+            {{ result.correct ? '✔ Dobrze' : result.chosenOptionId ? '✘ Źle' : 'Pominięte' }}
+          </strong>
+          <div>
+            <span class="kana" lang="ja">{{ result.feedback.kana }}</span>:
+            <strong>{{ result.feedback.romaji }}</strong>
+            @if (result.feedback.romajiKunrei; as kunrei) {
+              <span class="muted">
+                (Kunrei: <em>{{ kunrei }}</em>)</span
+              >
+            }
+          </div>
+          @if (result.feedback.translations?.length) {
+            <div>{{ result.feedback.translations!.join(', ') }}</div>
+          }
+        }
+      </div>
+      @if (store.result()) {
+        <button matButton="filled" type="button" [disabled]="store.busy()" (click)="next()">
+          {{ store.completed() ? 'Podsumowanie' : 'Dalej' }} ⏎
+        </button>
+      } @else {
+        <button matButton type="button" [disabled]="store.busy()" (click)="answer()">
+          Nie wiem
+        </button>
+      }
+    </div>
+  </mat-card>
+  <p class="muted hint">Klawisze 1–{{ question.options.length }}: odpowiedź, Enter: dalej</p>
+} @else if (loadFailed()) {
+  <p>
+    Nie udało się wczytać sesji.
+    <button matButton type="button" (click)="load(sessionId())">Spróbuj ponownie</button>
+  </p>
+} @else {
+  <mat-progress-bar mode="indeterminate" aria-label="Ładowanie" />
+}

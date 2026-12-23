@@ -1,0 +1,68 @@
+<h1>Pulpit</h1>
+<app-resource-status [resource]="summary" />
+@if (summary.hasValue()) {
+  @let s = summary.value();
+  <p>
+    @if (s.dueNow > 0) {
+      Czeka na powtórkę: <strong>{{ s.dueNow }}</strong>
+    } @else {
+      Nie masz zaległych powtórek.
+    }
+  </p>
+  <div class="actions">
+    <button matButton="filled" type="button" [disabled]="starting()" (click)="practice(s)">
+      Ćwicz teraz
+    </button>
+    <a matButton="outlined" routerLink="/quiz/new">Własne ustawienia</a>
+  </div>
+
+  <div class="stats">
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <div class="value">{{ s.kanaLearned }} / {{ s.kanaTotal }}</div>
+        <div class="muted">opanowane znaki (w trakcie: {{ s.kanaLearning }})</div>
+      </mat-card-content>
+    </mat-card>
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <div class="value">{{ s.wordsLearned }} / {{ s.wordsTotal }}</div>
+        <div class="muted">opanowane słówka (odblokowane: {{ s.wordsUnlocked }})</div>
+      </mat-card-content>
+    </mat-card>
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <div class="value">
+          {{ s.accuracyLast7Days === undefined ? '–' : (s.accuracyLast7Days | percent) }}
+        </div>
+        <div class="muted">skuteczność z 7 dni (odpowiedzi łącznie: {{ s.answersTotal }})</div>
+      </mat-card-content>
+    </mat-card>
+    <mat-card appearance="outlined">
+      <mat-card-content>
+        <div class="value">{{ s.currentStreakDays }}</div>
+        <div class="muted">dni z rzędu</div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+}
+
+@if (sessions.hasValue() && sessions.value().items.length > 0) {
+  <h2>Ostatnie sesje</h2>
+  <mat-nav-list>
+    @for (session of sessions.value().items; track session.id) {
+      <a
+        mat-list-item
+        [routerLink]="session.finishedAt ? ['/quiz', session.id, 'summary'] : ['/quiz', session.id]"
+      >
+        <span matListItemTitle>{{ session.startedAt | date: 'd MMMM y, HH:mm' }}</span>
+        <span matListItemLine>
+          @if (session.finishedAt) {
+            Poprawne: {{ session.correctCount }} / {{ session.answeredCount }}
+          } @else {
+            Niedokończona ({{ session.answeredCount }} / {{ session.questionCount }}): wznów
+          }
+        </span>
+      </a>
+    }
+  </mat-nav-list>
+}
