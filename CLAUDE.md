@@ -15,5 +15,5 @@ Frontend aplikacji do nauki hiragany i słówek japońskich. Dokumentacja projek
 - Frontend nie zna poprawnej odpowiedzi przed wysłaniem wyboru; poprawność przychodzi w `AnswerResult`.
 - Romaji: w pytaniach i opcjach tylko Hepburn; Kunrei w informacji zwrotnej, tylko gdy się różni.
 - Ekran pytania: skróty klawiszowe 1–4 i Enter; pomiar `responseMs` przez `performance.now()`.
-- Dev: `proxy.conf.json` (`/api` → `http://localhost:8080`); produkcyjnie ten sam origin przez reverse proxy.
+- Dev: `proxy.conf.json` (`/api` → `http://localhost:8080`, `/images` → `http://localhost:8088`); produkcyjnie ten sam origin przez reverse proxy.
 - `docs/00-przeglad.md` jest wspólny z repozytorium backendu: po zmianie przypomnij o skopiowaniu.

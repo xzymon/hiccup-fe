@@ -99,6 +99,17 @@
         </button>
       }
     </div>
+
+    <!-- Nagroda za poprawną odpowiedź. -->
+    @if (store.result(); as result) {
+      @if (result.correct && result.feedback.imagePath) {
+        <app-character-image
+          class="character"
+          [path]="result.feedback.imagePath"
+          [name]="result.feedback.romaji"
+        />
+      }
+    }
   </mat-card>
   <p class="muted hint">
     @if (question.answerMode === 'TEXT') {

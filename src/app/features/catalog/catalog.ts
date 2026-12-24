@@ -1,12 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { MatTabsModule } from '@angular/material/tabs';
-import { CatalogService } from '../../api';
+import { CatalogService, Character } from '../../api';
 import { KanaGrid } from '../../shared/kana-grid/kana-grid';
 import { ResourceStatus } from '../../shared/resource-status/resource-status';
+import { CharacterDialog, CharacterDialogData } from './character-dialog';
 
 @Component({
   selector: 'app-catalog',
@@ -86,7 +88,15 @@ import { ResourceStatus } from '../../shared/resource-status/resource-status';
                 <td mat-cell *matCellDef="let c">{{ seriesNames().get(c.seriesId) }}</td>
               </ng-container>
               <tr mat-header-row *matHeaderRowDef="characterColumns"></tr>
-              <tr mat-row *matRowDef="let row; columns: characterColumns"></tr>
+              <tr
+                mat-row
+                *matRowDef="let row; columns: characterColumns"
+                class="clickable"
+                tabindex="0"
+                aria-haspopup="dialog"
+                (click)="showCharacter(row)"
+                (keydown.enter)="showCharacter(row)"
+              ></tr>
             </table>
           </div>
         </ng-template>
@@ -100,10 +110,18 @@ import { ResourceStatus } from '../../shared/resource-status/resource-status';
     td.kana {
       font-size: 1.35rem;
     }
+    .clickable {
+      cursor: pointer;
+    }
+    .clickable:hover,
+    .clickable:focus-visible {
+      background: var(--mat-sys-surface-container-high);
+    }
   `,
 })
 export class Catalog {
   private readonly catalog = inject(CatalogService);
+  private readonly dialog = inject(MatDialog);
 
   protected readonly columns = ['kana', 'romaji', 'translations'];
   protected readonly topicId = signal<number | undefined>(undefined);
@@ -127,4 +145,10 @@ export class Catalog {
     params: () => ({ seriesId: this.seriesId() }),
     stream: ({ params }) => this.catalog.listCharacters(params.seriesId),
   });
+
+  protected showCharacter(character: Character): void {
+    this.dialog.open<CharacterDialog, CharacterDialogData>(CharacterDialog, {
+      data: { character, series: this.seriesNames().get(character.seriesId) },
+    });
+  }
 }

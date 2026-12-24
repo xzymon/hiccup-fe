@@ -18,12 +18,14 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Router } from '@angular/router';
+import { CharacterImage } from '../../../shared/character-image/character-image';
 import { OptionButton, OptionState } from '../../../shared/option-button/option-button';
 import { Answer, QuizSessionStore } from '../quiz-session.store';
 
 @Component({
   selector: 'app-quiz-player',
   imports: [
+    CharacterImage,
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,

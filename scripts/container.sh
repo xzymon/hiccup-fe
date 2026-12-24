@@ -8,6 +8,7 @@
 # Zmienna HICCUP_CONTAINER wybiera kontener (domyślnie hiccup_fe).
 # Zmienna HICCUP_BACKEND to host backendu widziany z kontenera, na porcie 8080 (domyślnie: host Dockera).
 # Backend z docker compose: kontener w jego sieci i HICCUP_BACKEND=app.
+# Zmienna HICCUP_IMAGES to tak samo host serwera obrazków, na porcie 8088 (hiccup-images: HICCUP_IMAGES=images).
 set -euo pipefail
 
 container=${HICCUP_CONTAINER:-hiccup_fe}
@@ -38,21 +39,27 @@ sync_out() {
   done
 }
 
-forward_backend() {
-  local backend=${HICCUP_BACKEND:-}
-  [[ -n $backend ]] ||
-    backend=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.Gateway}} {{end}}' "$container" | cut -d' ' -f1)
-  # Przekierowanie do innego backendu, pozostałe z poprzedniego uruchomienia, blokowałoby port 8080.
+# forward <port> <host>: localhost:<port> w kontenerze → <host>:<port>; pusty host = host Dockera.
+forward() {
+  local port=$1 host=$2
+  [[ -n $host ]] ||
+    host=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.Gateway}} {{end}}' "$container" | cut -d' ' -f1)
+  # Przekierowanie do innego hosta, pozostałe z poprzedniego uruchomienia, blokowałoby port.
   docker exec "$container" sh -c '
     for p in /proc/[0-9]*; do
       cmd=$(tr "\0" " " 2>/dev/null < "$p/cmdline") || continue
       case $cmd in
-        "node "*"tcp-forward.mjs 8080 $1 ") ;;
-        "node "*"tcp-forward.mjs 8080 "*) kill "${p#/proc/}" ;;
+        "node "*"tcp-forward.mjs $1 $2 ") ;;
+        "node "*"tcp-forward.mjs $1 "*) kill "${p#/proc/}" ;;
       esac
     done
-    sleep 0.2' sh "$backend"
-  in_container -d "$container" node scripts/tcp-forward.mjs 8080 "$backend"
+    sleep 0.2' sh "$port" "$host"
+  in_container -d "$container" node scripts/tcp-forward.mjs "$port" "$host"
+}
+
+forward_services() {
+  forward 8080 "${HICCUP_BACKEND:-}"
+  forward 8088 "${HICCUP_IMAGES:-}"
   sleep 0.5
 }
 
@@ -67,7 +74,7 @@ case "${1:-}" in
   npm)
     shift
     sync_in
-    forward_backend
+    forward_services
     status=0
     in_container "$container" npm "$@" || status=$?
     sync_out
@@ -75,7 +82,7 @@ case "${1:-}" in
     ;;
   start)
     sync_in
-    forward_backend
+    forward_services
     ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$container" | cut -d' ' -f1)
     # Kontener nie publikuje portów, więc localhost:4200 na hoście przekazujemy do niego sami.
     forwarder=
@@ -103,7 +110,7 @@ case "${1:-}" in
     in_container "$container" sh -c 'echo $$ > /cache/serve.pid; exec node node_modules/@angular/cli/bin/ng.js serve --host 0.0.0.0'
     ;;
   *)
-    sed -n '2,10p' "$0"
+    sed -n '2,11p' "$0"
     exit 1
     ;;
 esac

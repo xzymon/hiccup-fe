@@ -19,7 +19,7 @@ hiccup-frontend/
 ├── docs/                      # analizy
 ├── scripts/                   # api:sync, uruchamianie w kontenerze Dockera
 ├── src/app/...                # patrz 2.2
-├── proxy.conf.json            # /api → http://localhost:8080 w developmencie
+├── proxy.conf.json            # /api → localhost:8080, /images → localhost:8088 w developmencie
 ├── openapitools.json          # konfiguracja openapi-generator-cli
 ├── package.json
 ├── CLAUDE.md
@@ -75,6 +75,7 @@ src/app/
 │   │   └── confusions/      # "mylisz ぬ z め"
 │   └── catalog/             # przeglądanie znaków, słówek i postaci z anime
 └── shared/
+    ├── character-image/     # obrazek postaci z obsługą braku pliku
     ├── kana-grid/           # tabela gojūon (katalog i mapa opanowania)
     ├── kana-tile/           # kafelek ze znakiem
     └── option-button/       # przycisk odpowiedzi (stany: neutralny / poprawny / błędny)
@@ -92,6 +93,9 @@ Trasy: `/` (pulpit), `/quiz/new`, `/quiz/:sessionId`, `/quiz/:sessionId/summary`
   wysyłamy (liczyłoby się jako błąd); do pominięcia służy "Nie wiem". Poprawność ocenia tylko backend.
 - Po odpowiedzi: zaznaczenie poprawnej (i ewentualnie mojej błędnej) opcji + panel informacji
   zwrotnej: kana, **Hepburn**, *Kunrei* (jeśli się różni), tłumaczenie, a dla postaci seria.
+- Po **poprawnej** odpowiedzi w ćwiczeniu z postaciami: obrazek postaci (`feedback.imagePath`). W katalogu
+  obrazek jest w oknie po kliknięciu wiersza, nie w tabeli. Pliki serwuje osobny kontener (`hiccup-images`)
+  pod `/images/`; gdy pliku nie ma, quiz go pomija, a katalog pokazuje "Brak obrazka".
 - Sesja ma swój URL, więc odświeżenie strony nie gubi postępu (`GET /api/sessions/{id}`;
   pytania z odpowiedzią mają pole `result`, od pierwszego bez niego zaczynamy dalej).
 - Treść pytania i opcji stylujemy wg `promptKind` / `optionKind` (`KANA` duża czcionka japońska,
@@ -126,7 +130,7 @@ npm start               # → http://localhost:4200
 ### 2.5 Wdrożenie
 
 Statyczny build (`ng build`) serwowany przez reverse proxy (np. nginx), które przekazuje `/api/**`
-do backendu. Frontend i backend są wtedy pod jednym originem: bez CORS, a logowanie z sesją
+do backendu, a `/images/**` do serwera obrazków. Frontend i backend są wtedy pod jednym originem: bez CORS, a logowanie z sesją
 w ciasteczku (etap 2) działa od razu. Ochronę CSRF (ciasteczko `XSRF-TOKEN` → nagłówek `X-XSRF-TOKEN`)
 Angular `HttpClient` obsługuje automatycznie dla żądań do tego samego originu.
 

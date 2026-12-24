@@ -18,12 +18,17 @@ Wymagania: Node 26 (albo 24.15+), Java 11+ (openapi-generator) i backend na `htt
 ```bash
 npm ci
 npm run api:sync      # opcjonalnie: odśwież kontrakt z działającego backendu
-npm start             # http://localhost:4200 (proxy /api → http://localhost:8080)
+npm start             # http://localhost:4200 (proxy: /api → localhost:8080, /images → localhost:8088)
 npm test
 npm run build         # wynik w dist/hiccup-frontend/browser
 ```
 
 Klient API (`src/app/api/`) generuje się sam przed `start`, `test` i `build`; ręcznie: `npm run generate:api`.
+
+### Obrazki postaci
+
+Obrazki serwuje osobny kontener z sąsiedniego katalogu `hiccup-images` (`docker compose up -d`, port 8088).
+Jest opcjonalny: bez niego aplikacja działa normalnie, tylko nie pokazuje obrazków.
 
 ### Node w kontenerze Dockera
 
@@ -36,7 +41,8 @@ wskazuje nazwę usługi. Używany jest port wewnątrz sieci (8080), a nie ten wy
 ```bash
 # tylko jeśli kontener nie istnieje; nazwę sieci pokaże `docker network ls`
 docker run -dit --name hiccup_fe --network hiccup-be_default node:26-slim sh
-export HICCUP_BACKEND=app                             # w każdym nowym terminalu
+docker network connect hiccup-images_default hiccup_fe  # raz na kontener: dostęp do serwera obrazków
+export HICCUP_BACKEND=app HICCUP_IMAGES=images        # w każdym nowym terminalu
 scripts/container.sh setup                            # raz na kontener: Java + npm ci
 scripts/container.sh start                            # http://localhost:4200
 scripts/container.sh npm test                         # dowolne polecenie npm

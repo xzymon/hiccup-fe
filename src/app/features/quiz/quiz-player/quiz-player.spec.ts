@@ -44,6 +44,7 @@ const typedResult = (correct: boolean, answerText?: string): AnswerResult => ({
     romaji: 'Kurosaki Ichigo',
     romajiKunrei: 'Kurosaki Itigo',
     series: 'Bleach',
+    imagePath: 'bleach/kurosaki-ichigo.png',
   },
 });
 
@@ -205,6 +206,7 @@ describe('QuizPlayer', () => {
       expect(text()).toContain('Źle');
       expect(text()).toContain('Kurosaki Ichigo');
       expect(text()).toContain('Seria: Bleach');
+      expect(fixture.nativeElement.querySelector('img')).toBeNull();
       expect(field().readOnly).toBe(true);
 
       field().blur();
@@ -214,6 +216,24 @@ describe('QuizPlayer', () => {
       expect(field().value).toBe('');
       expect(field().readOnly).toBe(false);
       expect(document.activeElement).toBe(field());
+    });
+
+    it('po poprawnej odpowiedzi pokazuje obrazek, a gdy brakuje pliku, ukrywa go', async () => {
+      const image = () => fixture.nativeElement.querySelector('img') as HTMLImageElement | null;
+      await open([typedQuestion(1), typedQuestion(2)]);
+      expect(image()).toBeNull();
+
+      await type('kurosaki ichigo');
+      submit();
+      http.expectOne(answerUrl(1)).flush(typedResult(true, 'kurosaki ichigo'));
+      await settle();
+      expect(image()!.getAttribute('src')).toBe('/images/bleach/kurosaki-ichigo.png');
+      expect(image()!.alt).toBe('Kurosaki Ichigo');
+
+      image()!.dispatchEvent(new Event('error'));
+      await settle();
+      expect(image()).toBeNull();
+      expect(text()).toContain('Dobrze');
     });
 
     it('nie wysyła pustego pola, a "Nie wiem" pomija pytanie', async () => {
