@@ -5,10 +5,12 @@
 #   scripts/container.sh start          ng serve + ciągła synchronizacja zmian z hosta
 #   scripts/container.sh npm <arg...>   dowolne polecenie npm, np. `npm test`, `npm run build`
 #
-# Zmienna HICCUP_CONTAINER wybiera kontener (domyślnie jolly_cannon).
+# Zmienna HICCUP_CONTAINER wybiera kontener (domyślnie hiccup_fe).
+# Zmienna HICCUP_BACKEND to host backendu widziany z kontenera, na porcie 8080 (domyślnie: host Dockera).
+# Backend z docker compose: kontener w jego sieci i HICCUP_BACKEND=app.
 set -euo pipefail
 
-container=${HICCUP_CONTAINER:-jolly_cannon}
+container=${HICCUP_CONTAINER:-hiccup_fe}
 work=/work/hiccup-fe
 owner="$(id -u):$(id -g)"
 cd "$(dirname "$0")/.."
@@ -37,9 +39,20 @@ sync_out() {
 }
 
 forward_backend() {
-  local gateway
-  gateway=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.Gateway}} {{end}}' "$container" | cut -d' ' -f1)
-  in_container -d "$container" node scripts/tcp-forward.mjs 8080 "$gateway"
+  local backend=${HICCUP_BACKEND:-}
+  [[ -n $backend ]] ||
+    backend=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.Gateway}} {{end}}' "$container" | cut -d' ' -f1)
+  # Przekierowanie do innego backendu, pozostałe z poprzedniego uruchomienia, blokowałoby port 8080.
+  docker exec "$container" sh -c '
+    for p in /proc/[0-9]*; do
+      cmd=$(tr "\0" " " 2>/dev/null < "$p/cmdline") || continue
+      case $cmd in
+        "node "*"tcp-forward.mjs 8080 $1 ") ;;
+        "node "*"tcp-forward.mjs 8080 "*) kill "${p#/proc/}" ;;
+      esac
+    done
+    sleep 0.2' sh "$backend"
+  in_container -d "$container" node scripts/tcp-forward.mjs 8080 "$backend"
   sleep 0.5
 }
 
@@ -90,7 +103,7 @@ case "${1:-}" in
     in_container "$container" sh -c 'echo $$ > /cache/serve.pid; exec node node_modules/@angular/cli/bin/ng.js serve --host 0.0.0.0'
     ;;
   *)
-    sed -n '2,8p' "$0"
+    sed -n '2,10p' "$0"
     exit 1
     ;;
 esac

@@ -28,14 +28,22 @@ Klient API (`src/app/api/`) generuje się sam przed `start`, `test` i `build`; r
 ### Node w kontenerze Dockera
 
 Gdy na hoście nie ma odpowiedniego Node, wszystko można uruchomić w kontenerze. Źródła zostają na hoście,
-a skrypt kopiuje zmiany do kontenera i przekazuje `localhost:8080` do backendu na hoście.
+a skrypt kopiuje zmiany do kontenera i przekazuje w nim `localhost:8080` do backendu.
+
+Backend uruchomiony z Docker Compose (`hiccup-be`): kontener działa w sieci backendu, a `HICCUP_BACKEND`
+wskazuje nazwę usługi. Używany jest port wewnątrz sieci (8080), a nie ten wystawiony na hoście (8087).
 
 ```bash
-docker run -dit --name jolly_cannon node:26-slim sh   # tylko jeśli kontener nie istnieje
+# tylko jeśli kontener nie istnieje; nazwę sieci pokaże `docker network ls`
+docker run -dit --name hiccup_fe --network hiccup-be_default node:26-slim sh
+export HICCUP_BACKEND=app                             # w każdym nowym terminalu
 scripts/container.sh setup                            # raz na kontener: Java + npm ci
 scripts/container.sh start                            # http://localhost:4200
 scripts/container.sh npm test                         # dowolne polecenie npm
 ```
+
+Backend uruchomiony na hoście (`./gradlew bootRun`, port 8080): nie ustawiaj `HICCUP_BACKEND`, a opcja
+`--network` jest zbędna.
 
 Inny kontener: zmienna `HICCUP_CONTAINER`. Przekierowanie `localhost:4200` wymaga dowolnego Node na hoście;
 bez niego skrypt wypisuje adres kontenera (działa z hosta z Linuksem).
