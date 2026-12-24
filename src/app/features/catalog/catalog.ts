@@ -57,6 +57,40 @@ import { ResourceStatus } from '../../shared/resource-status/resource-status';
           </div>
         </ng-template>
       </mat-tab>
+      <mat-tab label="Postacie">
+        <ng-template matTabContent>
+          <mat-form-field>
+            <mat-label>Seria</mat-label>
+            <mat-select [value]="seriesId()" (valueChange)="seriesId.set($event)">
+              <mat-option [value]="undefined">wszystkie</mat-option>
+              @for (item of series.hasValue() ? series.value() : []; track item.id) {
+                <mat-option [value]="item.id"
+                  >{{ item.name }} ({{ item.characterCount }})</mat-option
+                >
+              }
+            </mat-select>
+          </mat-form-field>
+          <app-resource-status [resource]="characters" />
+          <div class="table-scroll">
+            <table mat-table [dataSource]="characters.hasValue() ? characters.value() : []">
+              <ng-container matColumnDef="kana">
+                <th mat-header-cell *matHeaderCellDef>Nazwisko i imię</th>
+                <td mat-cell *matCellDef="let c" class="kana" lang="ja">{{ c.kana }}</td>
+              </ng-container>
+              <ng-container matColumnDef="romaji">
+                <th mat-header-cell *matHeaderCellDef>Romaji</th>
+                <td mat-cell *matCellDef="let c">{{ c.romaji }}</td>
+              </ng-container>
+              <ng-container matColumnDef="series">
+                <th mat-header-cell *matHeaderCellDef>Seria</th>
+                <td mat-cell *matCellDef="let c">{{ seriesNames().get(c.seriesId) }}</td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="characterColumns"></tr>
+              <tr mat-row *matRowDef="let row; columns: characterColumns"></tr>
+            </table>
+          </div>
+        </ng-template>
+      </mat-tab>
     </mat-tab-group>
   `,
   styles: `
@@ -81,5 +115,16 @@ export class Catalog {
   protected readonly words = rxResource({
     params: () => ({ topicId: this.topicId() }),
     stream: ({ params }) => this.catalog.listWords(params.topicId),
+  });
+
+  protected readonly characterColumns = ['kana', 'romaji', 'series'];
+  protected readonly seriesId = signal<number | undefined>(undefined);
+  protected readonly series = rxResource({ stream: () => this.catalog.listSeries() });
+  protected readonly seriesNames = computed(
+    () => new Map(this.series.hasValue() ? this.series.value().map((s) => [s.id, s.name]) : []),
+  );
+  protected readonly characters = rxResource({
+    params: () => ({ seriesId: this.seriesId() }),
+    stream: ({ params }) => this.catalog.listCharacters(params.seriesId),
   });
 }

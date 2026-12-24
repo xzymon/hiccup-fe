@@ -9,6 +9,7 @@ const question = (id: number, extra: Partial<Question> = {}): Question => ({
   id,
   ordinal: id,
   exerciseType: 'KANA_TO_ROMAJI',
+  answerMode: 'CHOICE',
   prompt: 'し',
   promptKind: 'KANA',
   optionKind: 'ROMAJI',
@@ -25,6 +26,25 @@ const result = (id: number, chosen: number): AnswerResult => ({
   chosenOptionId: id * 10 + chosen,
   correctOptionId: id * 10 + 1,
   feedback: { kana: 'し', romaji: 'shi', romajiKunrei: 'si' },
+});
+
+const typedQuestion = (id: number): Question =>
+  question(id, {
+    exerciseType: 'NAME_TO_ROMAJI_TYPED',
+    answerMode: 'TEXT',
+    prompt: 'くろさき いちご',
+    options: [],
+  });
+
+const typedResult = (correct: boolean, answerText?: string): AnswerResult => ({
+  correct,
+  answerText,
+  feedback: {
+    kana: 'くろさき いちご',
+    romaji: 'Kurosaki Ichigo',
+    romajiKunrei: 'Kurosaki Itigo',
+    series: 'Bleach',
+  },
 });
 
 describe('QuizPlayer', () => {
@@ -154,6 +174,62 @@ describe('QuizPlayer', () => {
     });
     await settle();
     expect(text()).toContain('Pytanie 2 / 2');
+  });
+
+  describe('wpisywanie odpowiedzi', () => {
+    const field = () => fixture.nativeElement.querySelector('input') as HTMLInputElement;
+    const submit = () =>
+      field().form!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    async function type(value: string) {
+      field().value = value;
+      field().dispatchEvent(new Event('input', { bubbles: true }));
+      await settle();
+    }
+
+    it('wysyła tekst bez optionId, pokazuje serię i czyści pole przy następnym pytaniu', async () => {
+      await open([typedQuestion(1), typedQuestion(2)]);
+      expect(document.activeElement).toBe(field());
+      expect(text()).not.toContain('Ichigo');
+
+      await type(' kurosaki itigo ');
+      press(' ', field()); // spacja i cyfry to zwykłe znaki
+      press('1', field());
+      submit();
+      const request = http.expectOne(answerUrl(1));
+      expect(request.request.body.text).toBe('kurosaki itigo');
+      expect(request.request.body).not.toHaveProperty('optionId');
+      submit(); // w trakcie wysyłania nie wysyłamy drugi raz
+      request.flush(typedResult(false, 'kurosaki itigo'));
+      await settle();
+
+      expect(text()).toContain('Źle');
+      expect(text()).toContain('Kurosaki Ichigo');
+      expect(text()).toContain('Seria: Bleach');
+      expect(field().readOnly).toBe(true);
+
+      field().blur();
+      press('Enter');
+      await settle();
+      expect(text()).toContain('Pytanie 2 / 2');
+      expect(field().value).toBe('');
+      expect(field().readOnly).toBe(false);
+      expect(document.activeElement).toBe(field());
+    });
+
+    it('nie wysyła pustego pola, a "Nie wiem" pomija pytanie', async () => {
+      await open([typedQuestion(1)]);
+      await type('   ');
+      submit();
+      http.expectNone(answerUrl(1));
+
+      const buttons = [...fixture.nativeElement.querySelectorAll('button')] as HTMLButtonElement[];
+      buttons.find((b) => b.textContent?.includes('Nie wiem'))!.click();
+      const request = http.expectOne(answerUrl(1));
+      expect(Object.keys(request.request.body)).toEqual(['responseMs']);
+      request.flush(typedResult(false));
+      await settle();
+      expect(text()).toContain('Pominięte');
+    });
   });
 
   it('zakończoną sesję przekierowuje do podsumowania', async () => {

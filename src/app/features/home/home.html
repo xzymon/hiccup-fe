@@ -31,6 +31,12 @@
     </mat-card>
     <mat-card appearance="outlined">
       <mat-card-content>
+        <div class="value">{{ s.charactersLearned }} / {{ s.charactersTotal }}</div>
+        <div class="muted">opanowane postacie (odblokowane: {{ s.charactersUnlocked }})</div>
+      </mat-card-content>
+    </mat-card>
+    <mat-card appearance="outlined">
+      <mat-card-content>
         <div class="value">
           {{ s.accuracyLast7Days === undefined ? '–' : (s.accuracyLast7Days | percent) }}
         </div>

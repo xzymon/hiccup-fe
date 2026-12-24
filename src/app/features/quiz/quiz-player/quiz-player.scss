@@ -19,6 +19,23 @@
   &.kana {
     font-size: clamp(3.5rem, 16vw, 6rem);
   }
+
+  // Zwroty oraz nazwiska z imionami.
+  &.kana.long {
+    font-size: clamp(2rem, 9vw, 3.5rem);
+  }
+}
+
+.typed {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.75rem;
+
+  mat-form-field {
+    flex: 0 1 26rem;
+  }
 }
 
 .options {

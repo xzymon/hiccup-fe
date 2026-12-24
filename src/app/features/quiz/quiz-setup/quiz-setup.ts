@@ -11,8 +11,10 @@ import { Router } from '@angular/router';
 import { CatalogService, CreateSessionRequest, ExerciseType, KanaCategory } from '../../../api';
 import {
   CATEGORY_LABELS,
+  CHARACTER_EXERCISES,
   EXERCISE_LABELS,
   KANA_EXERCISES,
+  WORD_CHOICE_EXERCISES,
   WORD_EXERCISES,
 } from '../../../shared/labels';
 import { QuizSessionStore } from '../quiz-session.store';
@@ -69,20 +71,23 @@ export class QuizSetup {
     wordOptionCount: [3],
     kanaCategories: [[] as KanaCategory[]],
     topicIds: [[] as number[]],
+    seriesIds: [[] as number[]],
     includeLockedWords: [false],
   });
 
   private readonly selectedTypes = toSignal(this.form.controls.exerciseTypes.valueChanges, {
     initialValue: this.form.controls.exerciseTypes.value,
   });
-  protected readonly withKana = computed(() =>
-    this.selectedTypes().some((t) => KANA_EXERCISES.includes(t)),
-  );
-  protected readonly withWords = computed(() =>
-    this.selectedTypes().some((t) => WORD_EXERCISES.includes(t)),
-  );
+  protected readonly withKana = this.withAny(KANA_EXERCISES);
+  protected readonly withWords = this.withAny(WORD_EXERCISES);
+  protected readonly withWordChoice = this.withAny(WORD_CHOICE_EXERCISES);
+  protected readonly withCharacters = this.withAny(CHARACTER_EXERCISES);
   protected readonly topics = rxResource({
     stream: () => this.catalog.listTopics(),
+    defaultValue: [],
+  });
+  protected readonly series = rxResource({
+    stream: () => this.catalog.listSeries(),
     defaultValue: [],
   });
   protected readonly starting = signal(false);
@@ -100,6 +105,10 @@ export class QuizSetup {
     }
   }
 
+  private withAny(types: ExerciseType[]) {
+    return computed(() => this.selectedTypes().some((t) => types.includes(t)));
+  }
+
   /** Pusty zakres pomijamy: wg kontraktu brak pola = wszystkie. */
   private request(): CreateSessionRequest {
     const { exerciseTypes, questionCount, ...rest } = this.form.getRawValue();
@@ -110,10 +119,11 @@ export class QuizSetup {
         kanaOptionCount: rest.kanaOptionCount,
         ...(rest.kanaCategories.length > 0 && { kanaCategories: rest.kanaCategories }),
       }),
-      ...(this.withWords() && {
-        wordOptionCount: rest.wordOptionCount,
+      ...(this.withWordChoice() && { wordOptionCount: rest.wordOptionCount }),
+      ...(this.withWords() && rest.topicIds.length > 0 && { topicIds: rest.topicIds }),
+      ...(this.withCharacters() && rest.seriesIds.length > 0 && { seriesIds: rest.seriesIds }),
+      ...((this.withWords() || this.withCharacters()) && {
         includeLockedWords: rest.includeLockedWords,
-        ...(rest.topicIds.length > 0 && { topicIds: rest.topicIds }),
       }),
     };
   }

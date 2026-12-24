@@ -40,7 +40,7 @@
     </mat-form-field>
   }
 
-  @if (withWords()) {
+  @if (withWordChoice()) {
     <div class="field">
       <span id="word-options-label">Liczba opcji (słówka)</span>
       <mat-button-toggle-group
@@ -51,6 +51,9 @@
         <mat-button-toggle [value]="3">3</mat-button-toggle>
       </mat-button-toggle-group>
     </div>
+  }
+
+  @if (withWords()) {
     <mat-form-field>
       <mat-label>Tematy słówek</mat-label>
       <mat-select formControlName="topicIds" multiple>
@@ -60,8 +63,23 @@
       </mat-select>
       <mat-hint>Bez wyboru: wszystkie tematy</mat-hint>
     </mat-form-field>
+  }
+
+  @if (withCharacters()) {
+    <mat-form-field>
+      <mat-label>Serie anime</mat-label>
+      <mat-select formControlName="seriesIds" multiple>
+        @for (item of series.hasValue() ? series.value() : []; track item.id) {
+          <mat-option [value]="item.id">{{ item.name }} ({{ item.characterCount }})</mat-option>
+        }
+      </mat-select>
+      <mat-hint>Bez wyboru: wszystkie serie</mat-hint>
+    </mat-form-field>
+  }
+
+  @if (withWords() || withCharacters()) {
     <mat-slide-toggle formControlName="includeLockedWords">
-      Także słowa ze znakami, których jeszcze nie opanowałem
+      Także słowa i imiona ze znakami, których jeszcze nie opanowałem
     </mat-slide-toggle>
   }
 

@@ -67,13 +67,13 @@ src/app/
 │   ├── home/                # pulpit: postęp, "ćwicz teraz" (powtórki), szybki start
 │   ├── quiz/
 │   │   ├── quiz-setup/      # wybór typów ćwiczeń, liczby pytań i opcji, zakresu
-│   │   ├── quiz-player/     # pytanie, opcje, informacja zwrotna, pasek postępu
+│   │   ├── quiz-player/     # pytanie, opcje albo pole do wpisania, informacja zwrotna, pasek postępu
 │   │   ├── quiz-summary/    # wynik, lista pomyłek
 │   │   └── quiz-session.store.ts   # stan sesji (signals)
 │   ├── progress/
 │   │   ├── kana-heatmap/    # tabela gojūon pokolorowana wg opanowania
 │   │   └── confusions/      # "mylisz ぬ z め"
-│   └── catalog/             # przeglądanie znaków i słówek
+│   └── catalog/             # przeglądanie znaków, słówek i postaci z anime
 └── shared/
     ├── kana-grid/           # tabela gojūon (katalog i mapa opanowania)
     ├── kana-tile/           # kafelek ze znakiem
@@ -87,8 +87,11 @@ Trasy: `/` (pulpit), `/quiz/new`, `/quiz/:sessionId`, `/quiz/:sessionId/summary`
 - Pomiar czasu: od wyświetlenia pytania do kliknięcia (`performance.now()`), wysyłany jako `responseMs`.
 - **Skróty klawiszowe 1–4** do wyboru opcji i **Enter/Spacja** do następnego pytania: przy dłuższej
   sesji dużo szybsze niż myszka.
+- Pytania z `answerMode` = `TEXT` (`WORD_TO_ROMAJI_TYPED`, `NAME_TO_ROMAJI_TYPED`): zamiast opcji pole
+  tekstowe z automatycznym fokusem. **Enter** sprawdza, a po odpowiedzi przechodzi dalej. Pustego pola nie
+  wysyłamy (liczyłoby się jako błąd); do pominięcia służy "Nie wiem". Poprawność ocenia tylko backend.
 - Po odpowiedzi: zaznaczenie poprawnej (i ewentualnie mojej błędnej) opcji + panel informacji
-  zwrotnej: kana, **Hepburn**, *Kunrei* (jeśli się różni), tłumaczenie.
+  zwrotnej: kana, **Hepburn**, *Kunrei* (jeśli się różni), tłumaczenie, a dla postaci seria.
 - Sesja ma swój URL, więc odświeżenie strony nie gubi postępu (`GET /api/sessions/{id}`;
   pytania z odpowiedzią mają pole `result`, od pierwszego bez niego zaczynamy dalej).
 - Treść pytania i opcji stylujemy wg `promptKind` / `optionKind` (`KANA` duża czcionka japońska,
@@ -133,5 +136,6 @@ Angular `HttpClient` obsługuje automatycznie dla żądań do tego samego origin
 2. Przeglądanie znaków (`/catalog`): proste sprawdzenie, że klient API działa.
 3. Quiz dla znaków: ustawienia sesji → ekran pytania (skróty 1–4, Enter) → podsumowanie.
 4. Quiz ze słówek (te same ekrany, inne typy ćwiczeń; tłumaczenia w informacji zwrotnej).
-5. Ekrany postępu: mapa opanowania na tabeli gojūon, pomyłki, pulpit z powtórkami.
-6. Logowanie (gdy backend dostanie Spring Security).
+5. Wpisywanie romaji: słówka i zwroty oraz postacie z anime (wybór serii w ustawieniach sesji).
+6. Ekrany postępu: mapa opanowania na tabeli gojūon, pomyłki, pulpit z powtórkami.
+7. Logowanie (gdy backend dostanie Spring Security).

@@ -1,7 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AnswerResult, CreateSessionRequest, QuizService, Session } from '../../api';
+import { AnswerRequest, AnswerResult, CreateSessionRequest, QuizService, Session } from '../../api';
+
+/** `optionId` w pytaniach `CHOICE`, `text` w pytaniach `TEXT`; brak obu = pytanie pominięte. */
+export type Answer = Pick<AnswerRequest, 'optionId' | 'text'>;
 
 /** Stan trwającej sesji ćwiczeń. Poprawność odpowiedzi zna tylko backend. */
 @Injectable({ providedIn: 'root' })
@@ -51,8 +54,8 @@ export class QuizSessionStore {
     this.shownAt = performance.now();
   }
 
-  /** Wysyła odpowiedź; brak `optionId` = pytanie pominięte. */
-  async answer(optionId?: number): Promise<void> {
+  /** Wysyła odpowiedź; pusta = pytanie pominięte. */
+  async answer(answer: Answer = {}): Promise<void> {
     const session = this._session();
     const question = this.question();
     if (!session || !question || question.result || this._busy()) return;
@@ -61,7 +64,7 @@ export class QuizSessionStore {
     await this.whileBusy(async () => {
       try {
         const result = await firstValueFrom(
-          this.api.answerQuestion(session.id, question.id, { optionId, responseMs }),
+          this.api.answerQuestion(session.id, question.id, { ...answer, responseMs }),
         );
         this.setResult(question.id, result);
       } catch (error) {

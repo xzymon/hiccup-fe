@@ -6,7 +6,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatListModule } from '@angular/material/list';
 import { Router, RouterLink } from '@angular/router';
 import { ProgressService, ProgressSummary, QuizService } from '../../api';
-import { KANA_EXERCISES, WORD_EXERCISES } from '../../shared/labels';
+import { CHARACTER_EXERCISES, KANA_EXERCISES, WORD_EXERCISES } from '../../shared/labels';
 import { ResourceStatus } from '../../shared/resource-status/resource-status';
 import { QuizSessionStore } from '../quiz/quiz-session.store';
 
@@ -48,8 +48,11 @@ export class Home {
   protected async practice(summary: ProgressSummary): Promise<void> {
     this.starting.set(true);
     try {
-      const exerciseTypes =
-        summary.wordsUnlocked > 0 ? [...KANA_EXERCISES, ...WORD_EXERCISES] : KANA_EXERCISES;
+      const exerciseTypes = [
+        ...KANA_EXERCISES,
+        ...(summary.wordsUnlocked > 0 ? WORD_EXERCISES : []),
+        ...(summary.charactersUnlocked > 0 ? CHARACTER_EXERCISES : []),
+      ];
       const id = await this.store.start({ exerciseTypes });
       await this.router.navigate(['/quiz', id]);
     } catch {
