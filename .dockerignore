@@ -1,0 +1,13 @@
+# do obrazu trafia tylko to, co potrzebne do uruchomienia, testów i zbudowania aplikacji
+*
+!api
+!public
+!src
+src/app/api
+!angular.json
+!nginx.conf
+!openapitools.json
+!package.json
+!package-lock.json
+!proxy.docker.json
+!tsconfig*.json

@@ -1,0 +1,15 @@
+# TEST: konfiguracja z PROD, ale osobny obraz, port i sieć. Opis: TEST.md
+name: hiccup-fe-test
+
+services:
+  frontend:
+    extends: { file: compose.prod.yaml, service: frontend }
+    image: 'hiccup-frontend:test'
+    restart: 'no'
+    ports: !override
+      - '127.0.0.1:8096:80'
+    networks: !override [hiccup-test]
+
+networks:
+  hiccup-test:
+    external: true # wspólna dla trzech projektów: docker network create hiccup-test

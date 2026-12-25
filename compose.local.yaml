@@ -1,0 +1,25 @@
+# LOCAL: ng serve z Node 26 z kontenera, na kodzie zamontowanym z dysku. Opis: LOCAL.md
+name: hiccup-fe-local
+
+services:
+  frontend:
+    image: 'hiccup-frontend:local'
+    build:
+      context: .
+      target: tools
+    init: true
+    # Twój użytkownik, żeby node_modules i src/app/api na dysku należały do Ciebie.
+    user: '${HICCUP_UID:?wykonaj krok "Raz na komputer" z LOCAL.md}:${HICCUP_GID:?wykonaj krok "Raz na komputer" z LOCAL.md}'
+    environment:
+      HOME: /tmp # ten użytkownik nie ma w kontenerze katalogu domowego
+    volumes:
+      - .:/app
+    # Sieć hosta: backend na localhost:8080 i obrazki na localhost:8088, jak w proxy.conf.json.
+    network_mode: host
+    command:
+      - sh
+      - -c
+      # npm ci tylko wtedy, gdy node_modules nie ma albo package-lock.json jest nowszy
+      - |
+        [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci || exit 1
+        exec npm start -- --host 127.0.0.1

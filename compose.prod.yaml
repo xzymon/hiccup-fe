@@ -1,0 +1,22 @@
+# PROD: gotowy obraz frontendu (nginx), bez budowania. Opis: PROD.md
+name: hiccup-fe-prod
+
+services:
+  frontend:
+    image: 'hiccup-frontend:${HICCUP_FE_VERSION:-latest}'
+    pull_policy: never # obraz jest lokalny; brak obrazu = czytelny błąd zamiast szukania w Docker Hub
+    restart: unless-stopped
+    ports:
+      # tylko z tego komputera, bo aplikacja nie ma jeszcze logowania
+      - '127.0.0.1:${HICCUP_FE_PORT:-8086}:80'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/index.html']
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      start_interval: 1s
+    networks: [hiccup-prod]
+
+networks:
+  hiccup-prod:
+    external: true # wspólna dla trzech projektów: docker network create hiccup-prod

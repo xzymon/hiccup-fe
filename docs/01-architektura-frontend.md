@@ -17,9 +17,12 @@ hiccup-frontend/
 ├── api/
 │   └── hiccup-api.yaml        # KOPIA kontraktu z hiccup-backend (zatwierdzona w repo)
 ├── docs/                      # analizy
-├── scripts/                   # api:sync, uruchamianie w kontenerze Dockera
+├── scripts/                   # api:sync
 ├── src/app/...                # patrz 2.2
-├── proxy.conf.json            # /api → localhost:8080, /images → localhost:8088 w developmencie
+├── proxy.conf.json            # LOCAL: /api → localhost:8080, /images → localhost:8088
+├── proxy.docker.json          # DEV: to samo, ale do kontenerów w sieci hiccup-dev
+├── Dockerfile, nginx.conf     # obrazy DEV oraz TEST i PROD
+├── compose.{local,dev,test,prod}.yaml
 ├── openapitools.json          # konfiguracja openapi-generator-cli
 ├── package.json
 ├── CLAUDE.md
@@ -118,18 +121,11 @@ Trasy: `/` (pulpit), `/quiz/new`, `/quiz/:sessionId`, `/quiz/:sessionId/summary`
 ### 2.4 Development
 
 - `ng serve` z `proxy.conf.json` (`/api` → `http://localhost:8080`): ten sam origin, bez CORS.
-- Backend uruchamiany z repozytorium `hiccup-backend` (`./gradlew bootRun`).
-
-```bash
-npm install
-npm run api:sync        # opcjonalnie: odśwież kontrakt z działającego backendu
-npm run generate:api
-npm start               # → http://localhost:4200
-```
+- Uruchamianie: [LOCAL.md](../LOCAL.md) (kod z dysku, Node z kontenera) albo całość w kontenerach: [DEV.md](../DEV.md).
 
 ### 2.5 Wdrożenie
 
-Statyczny build (`ng build`) serwowany przez reverse proxy (np. nginx), które przekazuje `/api/**`
+Instrukcje: [PROD.md](../PROD.md), próba przed wdrożeniem: [TEST.md](../TEST.md). Statyczny build (`ng build`) serwuje nginx, który przekazuje `/api/**`
 do backendu, a `/images/**` do serwera obrazków. Frontend i backend są wtedy pod jednym originem: bez CORS, a logowanie z sesją
 w ciasteczku (etap 2) działa od razu. Ochronę CSRF (ciasteczko `XSRF-TOKEN` → nagłówek `X-XSRF-TOKEN`)
 Angular `HttpClient` obsługuje automatycznie dla żądań do tego samego originu.
